@@ -1,9 +1,11 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
+import 'package:go_router/go_router.dart';
 
 import '../models/character_model.dart';
 import '../viewmodels/character_viewmodel.dart';
@@ -161,7 +163,7 @@ class _CharacterListScreenState
                     );
                   },
 
-                  // First page error with actual error message
+                  // First page error
                   firstPageErrorIndicatorBuilder: (context, error) {
                     return Center(
                       child: SingleChildScrollView(
@@ -265,7 +267,6 @@ class _CharacterListScreenState
                     );
                   },
 
-                  // Load next page before reaching the absolute end
                   invisibleItemsThreshold: 3,
                 ),
               ),
@@ -281,6 +282,7 @@ class _CharacterListScreenState
 // Character Card Widget
 
 class CharacterCard extends StatelessWidget {
+
   final CharacterModel character;
 
   const CharacterCard({
@@ -299,6 +301,14 @@ class CharacterCard extends StatelessWidget {
 
       child: ListTile(
         contentPadding: const EdgeInsets.all(10),
+
+        // Navigate to Character Details Screen
+        onTap: () {
+          context.push(
+            '/character/${character.id}',
+            extra: character,
+          );
+        },
 
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(10),
