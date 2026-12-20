@@ -90,7 +90,6 @@ class DatabaseService {
     }).toList();
   }
 
-
   // Delete Favorite
   Future<void> deleteFavorite(int id) async {
 
@@ -102,7 +101,6 @@ class DatabaseService {
       whereArgs: [id],
     );
   }
-
 
   // Check Favorite
   Future<bool> isFavorite(int id) async {
