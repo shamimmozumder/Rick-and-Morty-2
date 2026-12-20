@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -13,7 +12,6 @@ import '../viewmodels/settings_viewmodel.dart';
 import '../widgets/favorite_button.dart';
 
 class CharacterListScreen extends ConsumerStatefulWidget {
-
   const CharacterListScreen({super.key});
 
   @override
@@ -35,16 +33,13 @@ class _CharacterListScreenState
   // Current Search Query
   String _activeSearchQuery = '';
 
-
   // Search Text Changed
   void _onSearchChanged(String value) {
-
     _debounce?.cancel();
 
     _debounce = Timer(
       const Duration(milliseconds: 500),
           () {
-
         if (!mounted) return;
 
         final query = value.trim();
@@ -60,6 +55,14 @@ class _CharacterListScreenState
     );
   }
 
+  // Change Character Status Filter
+  void _onStatusSelected(String status) {
+    final selectedStatus = status == 'all' ? null : status;
+
+    ref
+        .read(characterViewModelProvider.notifier)
+        .setStatusFilter(selectedStatus);
+  }
 
   @override
   void dispose() {
@@ -67,7 +70,6 @@ class _CharacterListScreenState
     _searchController.dispose();
     super.dispose();
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -91,13 +93,15 @@ class _CharacterListScreenState
     final isGridView =
         settingsAsync.value?.isGridView ?? false;
 
+    // Currently Selected Status
+    final selectedStatus =
+        characterViewModel.selectedStatus;
 
     // Shared Pagination Builder
     final delegate = PagedChildBuilderDelegate<CharacterModel>(
 
       // Character Item
       itemBuilder: (context, character, index) {
-
         if (isGridView) {
           return CharacterGridCard(
             character: character,
@@ -109,14 +113,12 @@ class _CharacterListScreenState
         );
       },
 
-
       // First Page Loading
       firstPageProgressIndicatorBuilder: (context) {
         return const Center(
           child: CircularProgressIndicator(),
         );
       },
-
 
       // Next Page Loading
       newPageProgressIndicatorBuilder: (context) {
@@ -128,17 +130,14 @@ class _CharacterListScreenState
         );
       },
 
-
       // First Page Error
       firstPageErrorIndicatorBuilder: (context, error) {
         return Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
-
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-
                 const Icon(
                   Icons.error_outline,
                   color: Colors.red,
@@ -179,15 +178,12 @@ class _CharacterListScreenState
         );
       },
 
-
       // Next Page Error
       newPageErrorIndicatorBuilder: (context, error) {
         return Padding(
           padding: const EdgeInsets.all(16),
-
           child: Column(
             children: [
-
               SelectableText(
                 error.toString(),
                 textAlign: TextAlign.center,
@@ -207,25 +203,43 @@ class _CharacterListScreenState
         );
       },
 
-
-      // Empty Search Result
+      // Empty Search / Filter Result
       noItemsFoundIndicatorBuilder: (context) {
+        String message;
 
-        final message = _activeSearchQuery.isEmpty
-            ? 'No characters found'
-            : 'No characters found for "$_activeSearchQuery"';
+        if (_activeSearchQuery.isNotEmpty) {
+          message =
+          'No characters found for "$_activeSearchQuery"';
+        } else if (selectedStatus != null) {
+          message =
+          'No characters found with status "$selectedStatus"';
+        } else {
+          message = 'No characters found';
+        }
 
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(20),
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.search_off,
+                  size: 50,
+                  color: Colors.grey,
+                ),
+
+                const SizedBox(height: 12),
+
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           ),
         );
       },
-
 
       // End of Pagination
       noMoreItemsIndicatorBuilder: (context) {
@@ -240,9 +254,7 @@ class _CharacterListScreenState
       invisibleItemsThreshold: 3,
     );
 
-
     return Scaffold(
-
       appBar: AppBar(
         title: const Text(
           'Character Explorer',
@@ -254,6 +266,102 @@ class _CharacterListScreenState
         centerTitle: true,
 
         actions: [
+
+          // Character Status Filter
+          PopupMenuButton<String>(
+            tooltip: 'Filter by status',
+            icon: const Icon(Icons.filter_list),
+
+            initialValue: selectedStatus ?? 'all',
+
+            onSelected: _onStatusSelected,
+
+            itemBuilder: (context) => [
+              PopupMenuItem<String>(
+                value: 'all',
+                child: Row(
+                  children: [
+                    const Icon(Icons.people_outline),
+                    const SizedBox(width: 10),
+                    const Text('All Characters'),
+                    if (selectedStatus == null) ...[
+                      const Spacer(),
+                      const Icon(
+                        Icons.check,
+                        color: Colors.green,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              PopupMenuItem<String>(
+                value: 'alive',
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.circle,
+                      color: Colors.green,
+                      size: 12,
+                    ),
+                    const SizedBox(width: 12),
+                    const Text('Alive'),
+                    if (selectedStatus == 'alive') ...[
+                      const Spacer(),
+                      const Icon(
+                        Icons.check,
+                        color: Colors.green,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              PopupMenuItem<String>(
+                value: 'dead',
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.circle,
+                      color: Colors.red,
+                      size: 12,
+                    ),
+                    const SizedBox(width: 12),
+                    const Text('Dead'),
+                    if (selectedStatus == 'dead') ...[
+                      const Spacer(),
+                      const Icon(
+                        Icons.check,
+                        color: Colors.green,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              PopupMenuItem<String>(
+                value: 'unknown',
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.circle,
+                      color: Colors.orange,
+                      size: 12,
+                    ),
+                    const SizedBox(width: 12),
+                    const Text('Unknown'),
+                    if (selectedStatus == 'unknown') ...[
+                      const Spacer(),
+                      const Icon(
+                        Icons.check,
+                        color: Colors.green,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
 
           // Favorites Screen
           IconButton(
@@ -280,14 +388,12 @@ class _CharacterListScreenState
         ],
       ),
 
-
       body: Column(
         children: [
 
           // Search Box
           Padding(
             padding: const EdgeInsets.all(12),
-
             child: TextField(
               controller: _searchController,
               onChanged: _onSearchChanged,
@@ -301,8 +407,14 @@ class _CharacterListScreenState
                   icon: const Icon(Icons.clear),
 
                   onPressed: () {
+                    _debounce?.cancel();
                     _searchController.clear();
-                    _onSearchChanged('');
+
+                    setState(() {
+                      _activeSearchQuery = '';
+                    });
+
+                    characterViewModel.searchCharacters('');
                   },
                 ),
 
@@ -317,11 +429,60 @@ class _CharacterListScreenState
             ),
           ),
 
+          // Selected Status Filter Indicator
+          if (selectedStatus != null)
+            Padding(
+              padding: const EdgeInsets.only(
+                left: 12,
+                right: 12,
+                bottom: 8,
+              ),
+              child: Row(
+                children: [
+                  const Text(
+                    'Active filter:',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+
+                  const SizedBox(width: 8),
+
+                  Chip(
+                    avatar: Icon(
+                      selectedStatus == 'alive'
+                          ? Icons.circle
+                          : selectedStatus == 'dead'
+                          ? Icons.circle
+                          : Icons.help_outline,
+                      color: selectedStatus == 'alive'
+                          ? Colors.green
+                          : selectedStatus == 'dead'
+                          ? Colors.red
+                          : Colors.orange,
+                      size: 14,
+                    ),
+
+                    label: Text(
+                      selectedStatus.toUpperCase(),
+                    ),
+
+                    deleteIcon: const Icon(
+                      Icons.close,
+                      size: 18,
+                    ),
+
+                    onDeleted: () {
+                      characterViewModel.setStatusFilter(null);
+                    },
+                  ),
+                ],
+              ),
+            ),
 
           // Character List / Grid
           Expanded(
             child: RefreshIndicator(
-
               onRefresh: characterViewModel.refreshCharacters,
 
               child: isGridView
@@ -329,7 +490,8 @@ class _CharacterListScreenState
               // Grid Layout
                   ? PagedGridView<int, CharacterModel>(
                 key: ValueKey(
-                  'grid_$_activeSearchQuery',
+                  'grid_$_activeSearchQuery'
+                      '_${selectedStatus ?? 'all'}',
                 ),
 
                 state: pagingState,
@@ -354,7 +516,8 @@ class _CharacterListScreenState
               // List Layout
                   : PagedListView<int, CharacterModel>(
                 key: ValueKey(
-                  'list_$_activeSearchQuery',
+                  'list_$_activeSearchQuery'
+                      '_${selectedStatus ?? 'all'}',
                 ),
 
                 state: pagingState,
@@ -379,7 +542,6 @@ class _CharacterListScreenState
 // List View Character Card
 
 class CharacterCard extends StatelessWidget {
-
   final CharacterModel character;
 
   const CharacterCard({
@@ -389,7 +551,6 @@ class CharacterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return Card(
       margin: const EdgeInsets.symmetric(
         horizontal: 12,
@@ -470,7 +631,6 @@ class CharacterCard extends StatelessWidget {
 // Grid View Character Card
 
 class CharacterGridCard extends StatelessWidget {
-
   final CharacterModel character;
 
   const CharacterGridCard({
@@ -480,13 +640,11 @@ class CharacterGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return Card(
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.all(4),
 
       child: InkWell(
-
         onTap: () {
           context.push(
             '/character/${character.id}',
@@ -505,7 +663,6 @@ class CharacterGridCard extends StatelessWidget {
                 fit: StackFit.expand,
 
                 children: [
-
                   CachedNetworkImage(
                     imageUrl: character.image,
                     fit: BoxFit.cover,
@@ -544,7 +701,6 @@ class CharacterGridCard extends StatelessWidget {
               ),
             ),
 
-
             // Character Information
             Padding(
               padding: const EdgeInsets.all(10),
@@ -553,7 +709,6 @@ class CharacterGridCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
 
                 children: [
-
                   Text(
                     character.name,
                     maxLines: 1,

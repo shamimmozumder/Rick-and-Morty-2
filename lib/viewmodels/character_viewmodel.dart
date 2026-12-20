@@ -5,13 +5,11 @@ import '../models/character_model.dart';
 import '../repositories/character_repository.dart';
 import '../services/character_api_service.dart';
 
-// 1. API Service Provider
 final characterApiServiceProvider =
 Provider<CharacterApiService>((ref) {
   return CharacterApiService();
 });
 
-// 2. Repository Provider
 final characterRepositoryProvider =
 Provider<CharacterRepository>((ref) {
   final apiService = ref.watch(characterApiServiceProvider);
@@ -21,32 +19,28 @@ Provider<CharacterRepository>((ref) {
   );
 });
 
-// 3. Character ViewModel Provider
 final characterViewModelProvider =
 NotifierProvider<CharacterViewModel,
     PagingState<int, CharacterModel>>(
   CharacterViewModel.new,
 );
 
-// 4. Character ViewModel
 class CharacterViewModel
     extends Notifier<PagingState<int, CharacterModel>> {
 
-  // Current search query
   String _searchQuery = '';
+  String? _statusFilter;
 
-  // Prevent old requests from overwriting newer search results
   int _requestGeneration = 0;
 
-  // Initial state
+  String? get selectedStatus => _statusFilter;
+
   @override
   PagingState<int, CharacterModel> build() {
     return const PagingState<int, CharacterModel>.initial();
   }
 
-  // 5. Load next page
   Future<void> fetchNextPage() async {
-
     if (state.isLoading || !state.hasNextPage) {
       return;
     }
@@ -65,22 +59,26 @@ class CharacterViewModel
       final response = await repository.getCharacters(
         page: nextPageKey,
         name: _searchQuery.isEmpty ? null : _searchQuery,
+        status: _statusFilter,
       );
 
-      // Ignore response from an older search request
       if (requestGeneration != _requestGeneration) {
         return;
       }
 
       state = state.copyWith(
-        pages: [...state.pages, response.results],
-        keys: [...state.keys, nextPageKey],
+        pages: [
+          ...state.pages,
+          response.results,
+        ],
+        keys: [
+          ...state.keys,
+          nextPageKey,
+        ],
         hasNextPage: response.info.next != null,
         isLoading: false,
       );
-
     } catch (error) {
-
       if (requestGeneration != _requestGeneration) {
         return;
       }
@@ -92,31 +90,31 @@ class CharacterViewModel
     }
   }
 
-  // 6. Search characters
   Future<void> searchCharacters(String query) async {
-
     _searchQuery = query.trim();
 
-    // Increase generation to invalidate older requests
     _requestGeneration++;
 
-    // Reset previous pagination data
     state = const PagingState<int, CharacterModel>.initial();
 
-    // Fetch first page of search results
     await fetchNextPage();
   }
 
-  // 7. Refresh characters
-  Future<void> refreshCharacters() async {
+  Future<void> setStatusFilter(String? status) async {
+    _statusFilter = status;
 
-    // Invalidate previous requests
     _requestGeneration++;
 
-    // Reset pagination
     state = const PagingState<int, CharacterModel>.initial();
 
-    // Load first page using current search query
+    await fetchNextPage();
+  }
+
+  Future<void> refreshCharacters() async {
+    _requestGeneration++;
+
+    state = const PagingState<int, CharacterModel>.initial();
+
     await fetchNextPage();
   }
 }

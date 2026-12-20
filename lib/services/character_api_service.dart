@@ -19,15 +19,16 @@ class CharacterApiService {
     ),
   );
 
-
   // 2. Get characters from API
   Future<CharacterPageModel> getCharacters({
     int page = 1,
     String? name,
+    String? status,
   }) async {
 
-    // Remove unnecessary spaces from search query
+    // Remove unnecessary spaces
     final searchName = name?.trim();
+    final searchStatus = status?.trim().toLowerCase();
 
     try {
 
@@ -40,11 +41,13 @@ class CharacterApiService {
 
           if (searchName != null && searchName.isNotEmpty)
             'name': searchName,
+
+          if (searchStatus != null && searchStatus.isNotEmpty)
+            'status': searchStatus,
         },
       );
 
-
-      // 4. Convert API response to JSON Map
+      // 4. Validate API response
       if (response.data is! Map) {
         throw const FormatException(
           'Invalid API response format.',
@@ -54,20 +57,17 @@ class CharacterApiService {
       final Map<String, dynamic> json =
       Map<String, dynamic>.from(response.data as Map);
 
-
       // 5. Convert JSON to CharacterPageModel
       return CharacterPageModel.fromJson(json);
-
 
     } on DioException catch (error) {
 
       final statusCode = error.response?.statusCode;
 
-
-      // 6. Handle search result not found
+      // 6. Handle empty search or filter results
       if (statusCode == 404 &&
-          searchName != null &&
-          searchName.isNotEmpty) {
+          ((searchName != null && searchName.isNotEmpty) ||
+              (searchStatus != null && searchStatus.isNotEmpty))) {
 
         return CharacterPageModel(
           info: PaginationInfo(
@@ -80,14 +80,12 @@ class CharacterApiService {
         );
       }
 
-
       // 7. Handle other 404 errors
       if (statusCode == 404) {
         throw Exception(
           'Requested character page was not found.',
         );
       }
-
 
       // 8. Handle timeout errors
       if (error.type == DioExceptionType.connectionTimeout ||
@@ -99,17 +97,15 @@ class CharacterApiService {
         );
       }
 
-
       // 9. Handle connection errors
       if (error.type == DioExceptionType.connectionError) {
 
         throw Exception(
           'Could not connect to the API server. '
               'Please check your internet connection. '
-              'Details: ${error.message}',
+              'Details: ${error.error ?? error.message}',
         );
       }
-
 
       // 10. Handle SSL certificate error
       if (error.type == DioExceptionType.badCertificate) {
@@ -119,7 +115,6 @@ class CharacterApiService {
               'Please check your network or certificate settings.',
         );
       }
-
 
       // 11. Handle other API errors
       throw Exception(
