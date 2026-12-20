@@ -1,8 +1,8 @@
 class ApiConstants {
   // Base URL of Rick and Morty API
   static const String baseUrl =
-      'https://rickandmortyapi.com/api';
+      'https://rickandmortyapi.com/api/';
 
   // Character endpoint
-  static const String characterEndpoint = '/character';
+  static const String characterEndpoint = 'character';
 }
