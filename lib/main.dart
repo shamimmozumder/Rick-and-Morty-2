@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'views/character_list_screen.dart';
+
 void main() {
   runApp(
     const ProviderScope(
@@ -17,6 +19,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+
       title: 'Character Explorer',
 
       theme: ThemeData(
@@ -26,17 +29,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
       ),
 
-      home: const Scaffold(
-        body: Center(
-          child: Text(
-            'Character Explorer',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ),
+      home: const CharacterListScreen(),
     );
   }
 }
