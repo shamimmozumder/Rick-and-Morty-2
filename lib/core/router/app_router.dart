@@ -1,12 +1,14 @@
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../models/character_model.dart';
+
 import '../../views/character_list_screen.dart';
 import '../../views/character_details_screen.dart';
+import '../../views/favorites_screen.dart';
+import '../../views/settings_screen.dart';
 
-
-// Main App Router
 final GoRouter appRouter = GoRouter(
 
   initialLocation: '/',
@@ -36,11 +38,25 @@ final GoRouter appRouter = GoRouter(
 
         return const Scaffold(
           body: Center(
-            child: Text(
-              'Character data unavailable',
-            ),
+            child: Text('Character data unavailable'),
           ),
         );
+      },
+    ),
+
+    // Favorites Screen
+    GoRoute(
+      path: '/favorites',
+      builder: (context, state) {
+        return const FavoritesScreen();
+      },
+    ),
+
+    // Settings Screen
+    GoRoute(
+      path: '/settings',
+      builder: (context, state) {
+        return const SettingsScreen();
       },
     ),
   ],

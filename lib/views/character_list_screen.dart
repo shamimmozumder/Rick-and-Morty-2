@@ -9,9 +9,11 @@ import 'package:go_router/go_router.dart';
 
 import '../models/character_model.dart';
 import '../viewmodels/character_viewmodel.dart';
+import '../viewmodels/settings_viewmodel.dart';
 import '../widgets/favorite_button.dart';
 
 class CharacterListScreen extends ConsumerStatefulWidget {
+
   const CharacterListScreen({super.key});
 
   @override
@@ -30,16 +32,19 @@ class _CharacterListScreenState
   // Debounce Timer
   Timer? _debounce;
 
-  // Current displayed search query
+  // Current Search Query
   String _activeSearchQuery = '';
+
 
   // Search Text Changed
   void _onSearchChanged(String value) {
+
     _debounce?.cancel();
 
     _debounce = Timer(
       const Duration(milliseconds: 500),
           () {
+
         if (!mounted) return;
 
         final query = value.trim();
@@ -48,13 +53,13 @@ class _CharacterListScreenState
           _activeSearchQuery = query;
         });
 
-        // Call Riverpod ViewModel
         ref
             .read(characterViewModelProvider.notifier)
             .searchCharacters(query);
       },
     );
   }
+
 
   @override
   void dispose() {
@@ -63,17 +68,181 @@ class _CharacterListScreenState
     super.dispose();
   }
 
+
   @override
   Widget build(BuildContext context) {
 
-    // Observe Pagination State
-    final pagingState = ref.watch(characterViewModelProvider);
+    // Observe Character Pagination State
+    final pagingState = ref.watch(
+      characterViewModelProvider,
+    );
 
-    // Access ViewModel
-    final viewModel =
-    ref.read(characterViewModelProvider.notifier);
+    // Access Character ViewModel
+    final characterViewModel = ref.read(
+      characterViewModelProvider.notifier,
+    );
+
+    // Observe Settings
+    final settingsAsync = ref.watch(
+      settingsViewModelProvider,
+    );
+
+    // Current View Mode
+    final isGridView =
+        settingsAsync.value?.isGridView ?? false;
+
+
+    // Shared Pagination Builder
+    final delegate = PagedChildBuilderDelegate<CharacterModel>(
+
+      // Character Item
+      itemBuilder: (context, character, index) {
+
+        if (isGridView) {
+          return CharacterGridCard(
+            character: character,
+          );
+        }
+
+        return CharacterCard(
+          character: character,
+        );
+      },
+
+
+      // First Page Loading
+      firstPageProgressIndicatorBuilder: (context) {
+        return const Center(
+          child: CircularProgressIndicator(),
+        );
+      },
+
+
+      // Next Page Loading
+      newPageProgressIndicatorBuilder: (context) {
+        return const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(
+            child: CircularProgressIndicator(),
+          ),
+        );
+      },
+
+
+      // First Page Error
+      firstPageErrorIndicatorBuilder: (context, error) {
+        return Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+
+                const Icon(
+                  Icons.error_outline,
+                  color: Colors.red,
+                  size: 55,
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'Failed to load characters',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                SelectableText(
+                  error.toString(),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontSize: 13,
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                ElevatedButton.icon(
+                  onPressed: characterViewModel.fetchNextPage,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+
+
+      // Next Page Error
+      newPageErrorIndicatorBuilder: (context, error) {
+        return Padding(
+          padding: const EdgeInsets.all(16),
+
+          child: Column(
+            children: [
+
+              SelectableText(
+                error.toString(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.red,
+                  fontSize: 12,
+                ),
+              ),
+
+              TextButton.icon(
+                onPressed: characterViewModel.fetchNextPage,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry loading more'),
+              ),
+            ],
+          ),
+        );
+      },
+
+
+      // Empty Search Result
+      noItemsFoundIndicatorBuilder: (context) {
+
+        final message = _activeSearchQuery.isEmpty
+            ? 'No characters found'
+            : 'No characters found for "$_activeSearchQuery"';
+
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        );
+      },
+
+
+      // End of Pagination
+      noMoreItemsIndicatorBuilder: (context) {
+        return const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(
+            child: Text('No more characters'),
+          ),
+        );
+      },
+
+      invisibleItemsThreshold: 3,
+    );
+
 
     return Scaffold(
+
       appBar: AppBar(
         title: const Text(
           'Character Explorer',
@@ -84,8 +253,9 @@ class _CharacterListScreenState
 
         centerTitle: true,
 
-        // Navigate to Favorites Screen
         actions: [
+
+          // Favorites Screen
           IconButton(
             tooltip: 'My Favorites',
             icon: const Icon(
@@ -96,9 +266,20 @@ class _CharacterListScreenState
               context.push('/favorites');
             },
           ),
-          const SizedBox(width: 8),
+
+          // Settings Screen
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () {
+              context.push('/settings');
+            },
+          ),
+
+          const SizedBox(width: 5),
         ],
       ),
+
 
       body: Column(
         children: [
@@ -106,6 +287,7 @@ class _CharacterListScreenState
           // Search Box
           Padding(
             padding: const EdgeInsets.all(12),
+
             child: TextField(
               controller: _searchController,
               onChanged: _onSearchChanged,
@@ -117,6 +299,7 @@ class _CharacterListScreenState
 
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.clear),
+
                   onPressed: () {
                     _searchController.clear();
                     _onSearchChanged('');
@@ -134,151 +317,55 @@ class _CharacterListScreenState
             ),
           ),
 
-          // Character List
+
+          // Character List / Grid
           Expanded(
             child: RefreshIndicator(
-              onRefresh: viewModel.refreshCharacters,
 
-              child: PagedListView<int, CharacterModel>(
-                key: ValueKey(_activeSearchQuery),
+              onRefresh: characterViewModel.refreshCharacters,
+
+              child: isGridView
+
+              // Grid Layout
+                  ? PagedGridView<int, CharacterModel>(
+                key: ValueKey(
+                  'grid_$_activeSearchQuery',
+                ),
 
                 state: pagingState,
 
-                fetchNextPage: viewModel.fetchNextPage,
+                fetchNextPage:
+                characterViewModel.fetchNextPage,
 
-                physics: const AlwaysScrollableScrollPhysics(),
+                physics:
+                const AlwaysScrollableScrollPhysics(),
 
-                builderDelegate:
-                PagedChildBuilderDelegate<CharacterModel>(
-
-                  // Character Card
-                  itemBuilder: (context, character, index) {
-                    return CharacterCard(
-                      character: character,
-                    );
-                  },
-
-                  // First page loading
-                  firstPageProgressIndicatorBuilder: (context) {
-                    return const Center(
-                      child: CircularProgressIndicator(),
-                    );
-                  },
-
-                  // Next page loading
-                  newPageProgressIndicatorBuilder: (context) {
-                    return const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Center(
-                        child: CircularProgressIndicator(),
-                      ),
-                    );
-                  },
-
-                  // First page error
-                  firstPageErrorIndicatorBuilder: (context, error) {
-                    return Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-
-                            const Icon(
-                              Icons.error_outline,
-                              color: Colors.red,
-                              size: 55,
-                            ),
-
-                            const SizedBox(height: 16),
-
-                            const Text(
-                              'Failed to load characters',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-
-                            const SizedBox(height: 12),
-
-                            SelectableText(
-                              error.toString(),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.red,
-                                fontSize: 13,
-                              ),
-                            ),
-
-                            const SizedBox(height: 20),
-
-                            ElevatedButton.icon(
-                              onPressed: viewModel.fetchNextPage,
-                              icon: const Icon(Icons.refresh),
-                              label: const Text('Retry'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-
-                  // Next page error
-                  newPageErrorIndicatorBuilder: (context, error) {
-                    return Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-
-                          SelectableText(
-                            error.toString(),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.red,
-                              fontSize: 12,
-                            ),
-                          ),
-
-                          TextButton.icon(
-                            onPressed: viewModel.fetchNextPage,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Retry loading more'),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-
-                  // No search result
-                  noItemsFoundIndicatorBuilder: (context) {
-                    final message = _activeSearchQuery.isEmpty
-                        ? 'No characters found'
-                        : 'No characters found for "$_activeSearchQuery"';
-
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Text(
-                          message,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    );
-                  },
-
-                  // End of pagination
-                  noMoreItemsIndicatorBuilder: (context) {
-                    return const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Center(
-                        child: Text('No more characters'),
-                      ),
-                    );
-                  },
-
-                  invisibleItemsThreshold: 3,
+                gridDelegate:
+                const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                  childAspectRatio: 0.72,
                 ),
+
+                builderDelegate: delegate,
+              )
+
+              // List Layout
+                  : PagedListView<int, CharacterModel>(
+                key: ValueKey(
+                  'list_$_activeSearchQuery',
+                ),
+
+                state: pagingState,
+
+                fetchNextPage:
+                characterViewModel.fetchNextPage,
+
+                physics:
+                const AlwaysScrollableScrollPhysics(),
+
+                builderDelegate: delegate,
               ),
             ),
           ),
@@ -289,7 +376,7 @@ class _CharacterListScreenState
 }
 
 
-// Character Card Widget
+// List View Character Card
 
 class CharacterCard extends StatelessWidget {
 
@@ -312,7 +399,6 @@ class CharacterCard extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.all(10),
 
-        // Navigate to Character Details Screen
         onTap: () {
           context.push(
             '/character/${character.id}',
@@ -351,7 +437,6 @@ class CharacterCard extends StatelessWidget {
           ),
         ),
 
-        // Favorite Heart Button
         trailing: FavoriteButton(
           character: character,
         ),
@@ -366,6 +451,7 @@ class CharacterCard extends StatelessWidget {
 
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 5),
+
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -374,6 +460,138 @@ class CharacterCard extends StatelessWidget {
               Text('Gender: ${character.gender}'),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+// Grid View Character Card
+
+class CharacterGridCard extends StatelessWidget {
+
+  final CharacterModel character;
+
+  const CharacterGridCard({
+    super.key,
+    required this.character,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.all(4),
+
+      child: InkWell(
+
+        onTap: () {
+          context.push(
+            '/character/${character.id}',
+            extra: character,
+          );
+        },
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+
+          children: [
+
+            // Character Image and Favorite Button
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+
+                children: [
+
+                  CachedNetworkImage(
+                    imageUrl: character.image,
+                    fit: BoxFit.cover,
+
+                    placeholder: (context, url) {
+                      return const Center(
+                        child: CircularProgressIndicator(),
+                      );
+                    },
+
+                    errorWidget: (context, url, error) {
+                      return const Center(
+                        child: Icon(
+                          Icons.person,
+                          size: 50,
+                        ),
+                      );
+                    },
+                  ),
+
+                  Positioned(
+                    top: 5,
+                    right: 5,
+
+                    child: Material(
+                      elevation: 2,
+                      color: Theme.of(context).colorScheme.surface,
+                      shape: const CircleBorder(),
+
+                      child: FavoriteButton(
+                        character: character,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+
+            // Character Information
+            Padding(
+              padding: const EdgeInsets.all(10),
+
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+
+                children: [
+
+                  Text(
+                    character.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+
+                  const SizedBox(height: 5),
+
+                  Text(
+                    character.status,
+                    style: TextStyle(
+                      color: character.status.toLowerCase() == 'alive'
+                          ? Colors.green
+                          : character.status.toLowerCase() == 'dead'
+                          ? Colors.red
+                          : Colors.orange,
+                      fontSize: 12,
+                    ),
+                  ),
+
+                  Text(
+                    character.species,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+
+                    style: const TextStyle(
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
