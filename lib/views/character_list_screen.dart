@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 
-import '../viewmodels/character_viewmodel.dart';
 import '../models/character_model.dart';
+import '../viewmodels/character_viewmodel.dart';
+
 
 class CharacterListScreen extends ConsumerWidget {
   const CharacterListScreen({super.key});
@@ -11,95 +13,106 @@ class CharacterListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
 
-    final charactersAsync = ref.watch(characterViewModelProvider);
+    // Watch Pagination State
+    final pagingState = ref.watch(characterViewModelProvider);
+
+    // Get ViewModel
+    final viewModel = ref.read(characterViewModelProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text(
           'Character Explorer',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
       ),
 
-      body: charactersAsync.when(
+      body: RefreshIndicator(
+        onRefresh: viewModel.refreshCharacters,
 
-        // Loading State
-        loading: () {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
-        },
+        child: PagedListView<int, CharacterModel>(
+          state: pagingState,
 
-        // Error State
-        error: (error, stackTrace) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.error_outline,
-                    size: 55,
-                    color: Colors.red,
-                  ),
+          // Request next page automatically
+          fetchNextPage: viewModel.fetchNextPage,
 
-                  const SizedBox(height: 16),
+          physics: const AlwaysScrollableScrollPhysics(),
 
-                  Text(
-                    error.toString(),
-                    textAlign: TextAlign.center,
-                  ),
+          builderDelegate: PagedChildBuilderDelegate<CharacterModel>(
 
-                  const SizedBox(height: 16),
-
-                  ElevatedButton(
-                    onPressed: () {
-                      ref
-                          .read(characterViewModelProvider.notifier)
-                          .refreshCharacters();
-                    },
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-
-        // Data State
-        data: (characters) {
-
-          if (characters.isEmpty) {
-            return const Center(
-              child: Text('No characters found'),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: () {
-              return ref
-                  .read(characterViewModelProvider.notifier)
-                  .refreshCharacters();
+            // Character item
+            itemBuilder: (context, character, index) {
+              return CharacterCard(character: character);
             },
 
-            child: ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: characters.length,
+            // First page loading
+            firstPageProgressIndicatorBuilder: (context) {
+              return const Center(
+                child: CircularProgressIndicator(),
+              );
+            },
 
-              itemBuilder: (context, index) {
-                final character = characters[index];
+            // Next page loading
+            newPageProgressIndicatorBuilder: (context) {
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            },
 
-                return CharacterCard(
-                  character: character,
-                );
-              },
-            ),
-          );
-        },
+            // First page error
+            firstPageErrorIndicatorBuilder: (context, error) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('Failed to load characters'),
+
+                    const SizedBox(height: 12),
+
+                    ElevatedButton(
+                      onPressed: viewModel.fetchNextPage,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              );
+            },
+
+            // Next page error
+            newPageErrorIndicatorBuilder: (context, error) {
+              return Center(
+                child: TextButton(
+                  onPressed: viewModel.fetchNextPage,
+                  child: const Text('Retry loading more'),
+                ),
+              );
+            },
+
+            // Empty result
+            noItemsFoundIndicatorBuilder: (context) {
+              return const Center(
+                child: Text('No characters found'),
+              );
+            },
+
+            // End of list
+            noMoreItemsIndicatorBuilder: (context) {
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(
+                  child: Text('No more characters'),
+                ),
+              );
+            },
+
+            // Load next page before reaching the absolute end
+            invisibleItemsThreshold: 3,
+          ),
+        ),
       ),
     );
   }
@@ -169,7 +182,6 @@ class CharacterCard extends StatelessWidget {
 
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 5),
-
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

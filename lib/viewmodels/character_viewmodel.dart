@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 
 import '../models/character_model.dart';
 import '../repositories/character_repository.dart';
@@ -26,41 +27,76 @@ Provider<CharacterRepository>((ref) {
 
 // 3. Character ViewModel Provider
 final characterViewModelProvider =
-AsyncNotifierProvider<CharacterViewModel, List<CharacterModel>>(
+NotifierProvider<CharacterViewModel,
+    PagingState<int, CharacterModel>>(
   CharacterViewModel.new,
 );
 
 
 // 4. Character ViewModel
-class CharacterViewModel extends AsyncNotifier<List<CharacterModel>> {
+class CharacterViewModel
+    extends Notifier<PagingState<int, CharacterModel>> {
 
-  // Initial API Call
+  // Initial State
   @override
-  Future<List<CharacterModel>> build() async {
-
-    final repository = ref.watch(characterRepositoryProvider);
-
-    final response = await repository.getCharacters();
-
-    return response.results;
+  PagingState<int, CharacterModel> build() {
+    return const PagingState<int, CharacterModel>.initial();
   }
 
 
-  // Refresh Characters
-  Future<void> refreshCharacters({String? name}) async {
+  // Load Next Page
+  Future<void> fetchNextPage() async {
 
-    state = const AsyncLoading();
+    // Prevent duplicate requests
+    if (state.isLoading || !state.hasNextPage) {
+      return;
+    }
 
-    state = await AsyncValue.guard(() async {
+    // Get next page number
+    final nextPageKey = state.nextIntPageKey;
 
+    // Set loading state
+    state = state.copyWith(
+      isLoading: true,
+      error: null,
+    );
+
+    try {
+
+      // Get Repository
       final repository = ref.read(characterRepositoryProvider);
 
+      // API request
       final response = await repository.getCharacters(
-        page: 1,
-        name: name,
+        page: nextPageKey,
       );
 
-      return response.results;
-    });
+      // Update state with new characters
+      state = state.copyWith(
+        pages: [...state.pages, response.results],
+        keys: [...state.keys, nextPageKey],
+        hasNextPage: response.info.next != null,
+        isLoading: false,
+      );
+
+    } catch (error) {
+
+      // Handle error
+      state = state.copyWith(
+        error: error,
+        isLoading: false,
+      );
+    }
+  }
+
+
+  // Refresh Character List
+  Future<void> refreshCharacters() async {
+
+    // Reset pagination state
+    state = const PagingState<int, CharacterModel>.initial();
+
+    // Load first page again
+    await fetchNextPage();
   }
 }
