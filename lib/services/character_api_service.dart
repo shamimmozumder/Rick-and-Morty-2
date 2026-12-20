@@ -1,3 +1,4 @@
+
 import 'package:dio/dio.dart';
 
 import '../core/constants/api_constants.dart';
@@ -5,7 +6,7 @@ import '../models/character_page_model.dart';
 
 class CharacterApiService {
 
-  // Dio object
+  // 1. Dio object and configuration
   final Dio _dio = Dio(
     BaseOptions(
       baseUrl: ApiConstants.baseUrl,
@@ -18,55 +19,113 @@ class CharacterApiService {
     ),
   );
 
-  // Get characters from API
+
+  // 2. Get characters from API
   Future<CharacterPageModel> getCharacters({
     int page = 1,
     String? name,
   }) async {
 
+    // Remove unnecessary spaces from search query
+    final searchName = name?.trim();
+
     try {
+
+      // 3. Send GET request
       final response = await _dio.get(
         ApiConstants.characterEndpoint,
 
         queryParameters: {
           'page': page,
 
-          if (name != null && name.trim().isNotEmpty)
-            'name': name.trim(),
+          if (searchName != null && searchName.isNotEmpty)
+            'name': searchName,
         },
       );
 
-      // Convert API JSON to Map
-      final Map<String, dynamic> json =
-      Map<String, dynamic>.from(response.data as Map);
 
-      // Convert JSON Map to CharacterPageModel
-      return CharacterPageModel.fromJson(json);
-
-    } on DioException catch (error) {
-
-      // No characters found
-      if (error.response?.statusCode == 404) {
-        throw Exception('No characters found.');
-      }
-
-      // Timeout error
-      if (error.type == DioExceptionType.connectionTimeout ||
-          error.type == DioExceptionType.receiveTimeout ||
-          error.type == DioExceptionType.sendTimeout) {
-        throw Exception('Request timed out. Please try again.');
-      }
-
-      // Internet connection error
-      if (error.type == DioExceptionType.connectionError) {
-        throw Exception(
-          'No internet connection. Please check your network.',
+      // 4. Convert API response to JSON Map
+      if (response.data is! Map) {
+        throw const FormatException(
+          'Invalid API response format.',
         );
       }
 
-      // Other API errors
+      final Map<String, dynamic> json =
+      Map<String, dynamic>.from(response.data as Map);
+
+
+      // 5. Convert JSON to CharacterPageModel
+      return CharacterPageModel.fromJson(json);
+
+
+    } on DioException catch (error) {
+
+      final statusCode = error.response?.statusCode;
+
+
+      // 6. Handle search result not found
+      if (statusCode == 404 &&
+          searchName != null &&
+          searchName.isNotEmpty) {
+
+        return CharacterPageModel(
+          info: PaginationInfo(
+            count: 0,
+            pages: 0,
+            next: null,
+            prev: null,
+          ),
+          results: const [],
+        );
+      }
+
+
+      // 7. Handle other 404 errors
+      if (statusCode == 404) {
+        throw Exception(
+          'Requested character page was not found.',
+        );
+      }
+
+
+      // 8. Handle timeout errors
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout) {
+
+        throw Exception(
+          'Request timed out. Please try again.',
+        );
+      }
+
+
+      // 9. Handle connection errors
+      if (error.type == DioExceptionType.connectionError) {
+
+        throw Exception(
+          'Could not connect to the API server. '
+              'Please check your internet connection. '
+              'Details: ${error.message}',
+        );
+      }
+
+
+      // 10. Handle SSL certificate error
+      if (error.type == DioExceptionType.badCertificate) {
+
+        throw Exception(
+          'Secure connection failed. '
+              'Please check your network or certificate settings.',
+        );
+      }
+
+
+      // 11. Handle other API errors
       throw Exception(
-        'Failed to load characters: ${error.message}',
+        'Failed to load characters. '
+            'Status: $statusCode, '
+            'Message: ${error.message}',
       );
     }
   }
