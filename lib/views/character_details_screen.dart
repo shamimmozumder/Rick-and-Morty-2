@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../models/character_model.dart';
+import '../widgets/favorite_button.dart';
 
 class CharacterDetailsScreen extends StatelessWidget {
 
@@ -11,6 +12,7 @@ class CharacterDetailsScreen extends StatelessWidget {
     super.key,
     required this.character,
   });
+
 
   // Status color
   Color getStatusColor() {
@@ -27,6 +29,7 @@ class CharacterDetailsScreen extends StatelessWidget {
         return Colors.orange;
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +48,15 @@ class CharacterDetailsScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(character.name),
         centerTitle: true,
+
+        // Favorite Button
+        actions: [
+          FavoriteButton(
+            character: character,
+          ),
+
+          const SizedBox(width: 8),
+        ],
       ),
 
       body: ListView(

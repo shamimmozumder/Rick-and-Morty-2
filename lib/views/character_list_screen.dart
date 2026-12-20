@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import '../models/character_model.dart';
 import '../viewmodels/character_viewmodel.dart';
+import '../widgets/favorite_button.dart';
 
 class CharacterListScreen extends ConsumerStatefulWidget {
   const CharacterListScreen({super.key});
@@ -34,11 +35,8 @@ class _CharacterListScreenState
 
   // Search Text Changed
   void _onSearchChanged(String value) {
-
-    // Cancel previous timer
     _debounce?.cancel();
 
-    // Start new timer
     _debounce = Timer(
       const Duration(milliseconds: 500),
           () {
@@ -83,7 +81,23 @@ class _CharacterListScreenState
             fontWeight: FontWeight.bold,
           ),
         ),
+
         centerTitle: true,
+
+        // Navigate to Favorites Screen
+        actions: [
+          IconButton(
+            tooltip: 'My Favorites',
+            icon: const Icon(
+              Icons.favorite,
+              color: Colors.red,
+            ),
+            onPressed: () {
+              context.push('/favorites');
+            },
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
 
       body: Column(
@@ -92,7 +106,6 @@ class _CharacterListScreenState
           // Search Box
           Padding(
             padding: const EdgeInsets.all(12),
-
             child: TextField(
               controller: _searchController,
               onChanged: _onSearchChanged,
@@ -104,7 +117,6 @@ class _CharacterListScreenState
 
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.clear),
-
                   onPressed: () {
                     _searchController.clear();
                     _onSearchChanged('');
@@ -168,7 +180,6 @@ class _CharacterListScreenState
                     return Center(
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(20),
-
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -191,7 +202,6 @@ class _CharacterListScreenState
 
                             const SizedBox(height: 12),
 
-                            // Actual error message
                             SelectableText(
                               error.toString(),
                               textAlign: TextAlign.center,
@@ -218,9 +228,9 @@ class _CharacterListScreenState
                   newPageErrorIndicatorBuilder: (context, error) {
                     return Padding(
                       padding: const EdgeInsets.all(16),
-
                       child: Column(
                         children: [
+
                           SelectableText(
                             error.toString(),
                             textAlign: TextAlign.center,
@@ -341,6 +351,11 @@ class CharacterCard extends StatelessWidget {
           ),
         ),
 
+        // Favorite Heart Button
+        trailing: FavoriteButton(
+          character: character,
+        ),
+
         title: Text(
           character.name,
           style: const TextStyle(
@@ -351,7 +366,6 @@ class CharacterCard extends StatelessWidget {
 
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 5),
-
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

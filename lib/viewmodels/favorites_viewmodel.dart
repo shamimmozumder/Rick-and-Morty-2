@@ -4,11 +4,13 @@ import '../models/character_model.dart';
 import '../repositories/favorites_repository.dart';
 import '../services/database_service.dart';
 
+
 // 1. Database Service Provider
 final databaseServiceProvider =
 Provider<DatabaseService>((ref) {
   return DatabaseService.instance;
 });
+
 
 // 2. Favorites Repository Provider
 final favoritesRepositoryProvider =
@@ -21,18 +23,19 @@ Provider<FavoritesRepository>((ref) {
   );
 });
 
+
 // 3. Favorites ViewModel Provider
 final favoritesViewModelProvider =
-AsyncNotifierProvider<FavoritesViewModel,
-    List<CharacterModel>>(
+AsyncNotifierProvider<FavoritesViewModel, List<CharacterModel>>(
   FavoritesViewModel.new,
 );
+
 
 // 4. Favorites ViewModel
 class FavoritesViewModel
     extends AsyncNotifier<List<CharacterModel>> {
 
-  // Initial load of favorites
+  // Initial load of favorite characters
   @override
   Future<List<CharacterModel>> build() async {
 
@@ -49,21 +52,21 @@ class FavoritesViewModel
 
     final repository = ref.read(favoritesRepositoryProvider);
 
-    // Check whether character is already favorite
     state = await AsyncValue.guard(() async {
 
+      // Check whether character is already favorite
       final alreadyFavorite = await repository.isFavorite(
         character.id,
       );
 
       if (alreadyFavorite) {
 
-        // Remove favorite
+        // Remove favorite from database
         await repository.removeFavorite(character.id);
 
       } else {
 
-        // Add favorite
+        // Add favorite to database
         await repository.addFavorite(character);
       }
 
@@ -78,8 +81,10 @@ class FavoritesViewModel
 
     final repository = ref.read(favoritesRepositoryProvider);
 
+    // Show loading state
     state = const AsyncLoading();
 
+    // Load updated favorite list
     state = await AsyncValue.guard(
           () => repository.getFavorites(),
     );
