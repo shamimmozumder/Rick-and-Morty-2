@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class CharacterModel {
   final int id;
   final String name;
@@ -27,7 +29,11 @@ class CharacterModel {
     required this.created,
   });
 
-  factory CharacterModel.fromJson(Map<String, dynamic> json) {
+
+  // 1. Convert API JSON to CharacterModel
+  factory CharacterModel.fromJson(
+      Map<String, dynamic> json,
+      ) {
     final originJson =
         json['origin'] as Map<String, dynamic>? ?? {};
 
@@ -46,6 +52,7 @@ class CharacterModel {
       location: CharacterLocationInfo.fromJson(locationJson),
 
       image: json['image'] as String? ?? '',
+
       episode: (json['episode'] as List<dynamic>? ?? [])
           .map((item) => item.toString())
           .toList(),
@@ -54,10 +61,69 @@ class CharacterModel {
       created: json['created'] as String? ?? '',
     );
   }
+
+
+  // 2. Convert CharacterModel to Database Map
+  Map<String, Object?> toDatabaseMap() {
+    return {
+      'id': id,
+      'name': name,
+      'status': status,
+      'species': species,
+      'type': type,
+      'gender': gender,
+
+      'origin_name': origin.name,
+      'origin_url': origin.url,
+
+      'location_name': location.name,
+      'location_url': location.url,
+
+      'image': image,
+      'episode': jsonEncode(episode),
+      'url': url,
+      'created': created,
+    };
+  }
+
+
+  // 3. Convert Database Map to CharacterModel
+  factory CharacterModel.fromDatabaseMap(
+      Map<String, Object?> map,
+      ) {
+    return CharacterModel(
+      id: map['id'] as int,
+      name: map['name'] as String,
+      status: map['status'] as String,
+      species: map['species'] as String,
+      type: map['type'] as String,
+      gender: map['gender'] as String,
+
+      origin: CharacterLocationInfo(
+        name: map['origin_name'] as String,
+        url: map['origin_url'] as String,
+      ),
+
+      location: CharacterLocationInfo(
+        name: map['location_name'] as String,
+        url: map['location_url'] as String,
+      ),
+
+      image: map['image'] as String,
+
+      episode: (jsonDecode(map['episode'] as String)
+      as List<dynamic>)
+          .map((item) => item.toString())
+          .toList(),
+
+      url: map['url'] as String,
+      created: map['created'] as String,
+    );
+  }
 }
 
 
-// Character-এর Origin এবং Last Known Location-এর Model
+// Character Origin and Location Model
 
 class CharacterLocationInfo {
   final String name;
