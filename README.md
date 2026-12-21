@@ -354,14 +354,6 @@ This project was developed to practice and demonstrate:
 
 ---
 
-## 👨‍💻 Developer
-
-**Shamim Mozumder**
-
-- GitHub: [@shamimmozumder](https://github.com/shamimmozumder)
-- Repository: [Rick and Morty Character Explorer-2](https://github.com/shamimmozumder/Rick-and-Morty-2)
-
----
 
 ## 📌 Project Information
 
