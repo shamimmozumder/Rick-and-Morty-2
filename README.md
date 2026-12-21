@@ -213,7 +213,7 @@ lib/
 
 Riverpod is used to manage application state and provide dependencies.
 
-Its main responsibilities include:
+Its main responsibilities include:-
 
 - Managing character list state.
 - Handling loading and error states.
